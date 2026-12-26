@@ -1,76 +1,62 @@
-# Chronomètre — App iOS avec Raccourcis Apple
+# SimpleStopwatch: iOS stopwatch with Apple Shortcuts
 
-Application iOS minimaliste de chronomètre exposant **3 raccourcis Siri / Shortcuts** via le framework **App Intents** (iOS 16+).
+A minimal SwiftUI stopwatch for iPhone that can also be driven by **Siri and the Shortcuts app**, through Apple's **App Intents** framework.
 
----
+## Features
 
-## 📁 Structure du projet
+- Start, stop and reset, with an `MM:SS.cc` display
+- Animated progress ring while the stopwatch is running
+- Three actions available in the Shortcuts app, sharing the same stopwatch as the interface
 
-```
-Chronometre/
-├── StopwatchApp.swift       # Point d'entrée @main
-├── ContentView.swift        # Interface SwiftUI
-├── StopwatchManager.swift   # Logique et état partagé (singleton @MainActor)
-├── StopwatchIntents.swift   # App Intents + AppShortcutsProvider
-└── README.md
-```
+The app interface and Siri phrases are in French.
 
----
+## Shortcuts
 
-## 🔌 Raccourcis disponibles
-
-| Raccourci | Intent Swift | Retour |
+| Action | Intent | What it returns |
 |---|---|---|
-| **Démarrer le chronomètre** | `StartStopwatchIntent` | Dialogue Siri |
-| **Arrêter le chronomètre** | `StopStopwatchIntent` | Dialogue Siri + temps |
-| **Obtenir la valeur du chronomètre** | `GetStopwatchValueIntent` | `Double` (secondes) + dialogue |
+| Start the stopwatch | `StartStopwatchIntent` | Siri confirmation |
+| Stop the stopwatch | `StopStopwatchIntent` | Siri confirmation with the time |
+| Get the stopwatch value | `GetStopwatchValueIntent` | Elapsed seconds (`Double`) and a spoken message |
 
-Les raccourcis apparaissent **automatiquement** dans l'app Raccourcis et sont activables par Siri grâce à `AppShortcutsProvider`.
+The value returned by the third action can be passed to other Shortcuts actions, for example to save it to a file or send it in a message.
 
-### Phrases Siri reconnues (exemples)
-- *"Démarre le chronomètre dans Chronomètre"*
-- *"Arrête le chronomètre dans Chronomètre"*
-- *"Quel est le temps du chronomètre dans Chronomètre"*
+Examples of Siri phrases (the app must be named *Chronomètre*):
 
----
+- "Démarre le chronomètre dans Chronomètre"
+- "Arrête le chronomètre dans Chronomètre"
+- "Quel est le temps du chronomètre dans Chronomètre"
 
-## 🛠 Intégration dans Xcode
-
-1. **Créer un nouveau projet** : `File › New › Project › App` (SwiftUI, Swift).
-2. **Copier les 4 fichiers `.swift`** dans le groupe principal du projet.
-3. Supprimer le fichier `ContentView.swift` généré par Xcode (remplacé).
-4. **Déploiement minimum** : iOS 16.0 (requis pour `AppIntent` et `AppShortcutsProvider`).
-5. **Build & Run** sur simulateur ou appareil réel.
-
-### Autorisation Siri (optionnel)
-Pour que Siri confirme vocalement, ajoutez dans `Info.plist` :
-```xml
-<key>NSSiriUsageDescription</key>
-<string>Siri peut contrôler votre chronomètre.</string>
-```
-
----
-
-## ⚙️ Architecture
+## How it works
 
 ```
-StopwatchManager (singleton @MainActor)
-        │
-        ├── ContentView (SwiftUI) — lecture via @EnvironmentObject
-        │
-        └── App Intents — lecture/écriture directe via .shared
-                ├── StartStopwatchIntent
-                ├── StopStopwatchIntent
-                └── GetStopwatchValueIntent
+StopwatchManager.shared (@MainActor singleton)
+        ├── ContentView (SwiftUI interface)
+        └── App Intents (start / stop / get value)
 ```
 
-`StopwatchManager.shared` est le point central : l'UI et les intents partagent le même état, donc un raccourci Siri démarre/arrête le vrai chronomètre visible dans l'app.
+The interface and the intents read and write the same `StopwatchManager`, so a stopwatch started from Siri is the one shown in the app.
 
----
+| File | Role |
+|---|---|
+| `StopwatchApp.swift` | App entry point |
+| `ContentView.swift` | SwiftUI interface |
+| `StopwatchManager.swift` | Stopwatch logic and shared state |
+| `StopwatchIntents.swift` | App Intents and `AppShortcutsProvider` |
 
-## 📋 Utilisation dans l'app Raccourcis
+## Getting started
 
-1. Ouvrir **Raccourcis** sur l'iPhone.
-2. Appuyer sur **+** › **Ajouter une action** › rechercher *"Chronomètre"*.
-3. Les 3 actions apparaissent immédiatement.
-4. L'action **"Obtenir la valeur"** retourne un `Double` qui peut être passé à d'autres actions (ex. : enregistrer dans un fichier, envoyer par message…).
+Requirements: Xcode 15 or later, iOS 17 or later.
+
+The repository contains the Swift sources only, without an Xcode project.
+
+1. In Xcode, create a new **App** project (SwiftUI, Swift) and set its display name to *Chronomètre*.
+2. Delete the generated `ContentView.swift` and `...App.swift` files.
+3. Add the four `.swift` files from this repository.
+4. Set the minimum deployment target to iOS 17.
+5. Build and run on a simulator or a device.
+
+Then open the Shortcuts app and search for *Chronomètre* to find the three actions.
+
+## Limitations
+
+The stopwatch state is kept in memory only: it is lost if iOS terminates the app.
